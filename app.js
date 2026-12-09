@@ -39,35 +39,66 @@ function renderCal(){
   }
   $("grid").innerHTML=h;
 }
+function itemHtml(w,showDate){
+  var c="item"+(isVocab(w)?" vocab":"")+(cur&&entryId(cur)===entryId(w)?" cur":"");
+  var left=isVocab(w)?esc(w.title):esc(w.word);
+  var right=isVocab(w)?"词汇表":esc(w.title);
+  if(showDate)right+=" · "+w.date.slice(5);
+  return '<a class="'+c+'" href="'+entryHref(w)+'"><span class="w">'+left+'</span><span class="t">'+right+'</span></a>';
+}
 function renderDay(){
-  var el=$("daylist");
+  // default view: only the selected day's entries; while searching, show search results instead
+  var el=$("daylist"),q=$("q").value.trim().toLowerCase();
+  if(q){
+    var rs=words.slice().reverse().filter(function(w){return (w.word+" "+w.title+" "+w.text).toLowerCase().indexOf(q)>=0});
+    el.innerHTML='<div class="daytag">搜索结果 · '+rs.length+'</div>'+(rs.length?rs.map(function(w){return itemHtml(w,true)}).join(""):'<div class="muted noresult">没有匹配的词</div>');
+    return;
+  }
   if(!sel){el.innerHTML="";return}
   var ws=byDate(sel);
-  el.innerHTML='<div class="daytag">'+cnDate(sel)+" · "+ws.length+" 词</div>"+ws.map(function(w){
-    return '<a class="dayitem'+(isVocab(w)?" vocab":"")+(cur&&entryId(cur)===entryId(w)?" cur":"")+'" href="'+entryHref(w)+'">'+(isVocab(w)?'<span class="w">'+esc(w.title)+'</span><span class="t">词汇表</span>':'<span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+'</span>')+'</a>'}).join("");
+  el.innerHTML='<div class="daytag">'+cnDate(sel)+" · "+ws.length+" 条</div>"+ws.map(function(w){return itemHtml(w,false)}).join("");
 }
 function renderAll(){
-  var q=$("q").value.trim().toLowerCase();
-  var ws=words.slice().reverse().filter(function(w){return !q||(w.word+" "+w.title+" "+w.text).toLowerCase().indexOf(q)>=0});
-  $("all").innerHTML=ws.length?ws.map(function(w){
-    return '<li><a class="'+(isVocab(w)?"vocab ":"")+(cur&&entryId(cur)===entryId(w)?"cur":"")+'" href="'+entryHref(w)+'">'+(isVocab(w)?'<span class="w">'+esc(w.title)+'</span><span class="t">词汇表 · '+w.date.slice(5)+'</span>':'<span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+' · '+w.date.slice(5)+'</span>')+'</a></li>'}).join(""):'<li class="muted" style="padding:8px 6px">没有匹配的词</li>';
+  // collapsed "全部词表" (newest first)
+  $("all").innerHTML=words.slice().reverse().map(function(w){return itemHtml(w,true)}).join("");
 }
 
-/* ---------- Pronunciation (Web Speech API) ---------- */
+/* ---------- Pronunciation: pre-rendered neural voice (audio/us/<hash>.mp3), speechSynthesis (en-US) as fallback ---------- */
+var ACCENT = "en-US";
 var synth = window.speechSynthesis;
 var speechOK = !!(synth && window.SpeechSynthesisUtterance);
-var accent = "en-US";
-try { var saved = localStorage.getItem("word-accent"); if (saved === "en-GB" || saved === "en-US") accent = saved; } catch (e) {}
+var audioOK = typeof Audio !== "undefined";
+var speakOK = audioOK || speechOK;
+var audioIndex = {};      // hash -> true, from audio/manifest.json
 var voices = [];
 function loadVoices(){ try { voices = synth.getVoices() || []; } catch (e) {} }
 if (speechOK) { loadVoices(); if (synth.addEventListener) synth.addEventListener("voiceschanged", loadVoices); else synth.onvoiceschanged = loadVoices; }
+function voiceScore(v){
+  var n = (v.name || ""), sc = 0;
+  if (/premium|enhanced/i.test(n)) sc += 4;
+  if (v.localService) sc += 1;
+  return sc;
+}
 function pickVoice(){
   if (!voices.length) loadVoices();
-  var want = accent.toLowerCase();
-  var same = voices.filter(function(v){ return (v.lang || "").replace("_", "-").toLowerCase() === want; });
+  var same = voices.filter(function(v){ return (v.lang || "").replace("_", "-").toLowerCase() === "en-us"; });
   if (!same.length) same = voices.filter(function(v){ return /^en/i.test(v.lang || ""); });
-  same.sort(function(a, b){ return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
+  same.sort(function(a, b){ return voiceScore(b) - voiceScore(a); });
   return same[0] || null;
+}
+// cyrb53 string hash (must match tts/make_audio.py)
+function hashText(str){
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (var i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  var n = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  var hex = n.toString(16); while (hex.length < 14) hex = "0" + hex;
+  return hex;
 }
 var SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 function spkBtn(text, cls){
@@ -76,14 +107,17 @@ function spkBtn(text, cls){
   b.setAttribute("data-say", text); b.setAttribute("aria-label", "朗读: " + text); b.title = text;
   b.innerHTML = SPK; return b;
 }
-var curBtn = null, keepAlive = null;
+var curBtn = null, keepAlive = null, curAudio = null;
 function clearPlaying(){ if (curBtn) curBtn.classList.remove("playing"); curBtn = null; if (keepAlive) { clearInterval(keepAlive); keepAlive = null; } }
-function speak(text, btn){
-  if (!speechOK || !text) return;
-  if (synth.speaking || synth.pending) { try { synth.cancel(); } catch (e) {} }
+function stopAll(){
+  if (curAudio) { try { curAudio.onended = curAudio.onerror = null; curAudio.pause(); } catch (e) {} curAudio = null; }
+  if (speechOK && (synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) {} }
   clearPlaying();
+}
+function speakSynth(text, btn){
+  if (!speechOK) { clearPlaying(); return; }
   var u = new SpeechSynthesisUtterance(text);
-  u.lang = accent;
+  u.lang = ACCENT;
   var v = pickVoice(); if (v) u.voice = v;
   u.rate = 0.95;
   curBtn = btn || null; if (curBtn) curBtn.classList.add("playing");
@@ -92,19 +126,32 @@ function speak(text, btn){
   // Chrome desktop can stall on long utterances; periodic resume keeps it going (harmless on iOS)
   keepAlive = setInterval(function(){ if (!synth.speaking) { clearPlaying(); } else { try { synth.resume(); } catch (e) {} } }, 8000);
 }
-function updateAccentUI(){
-  var bs = document.querySelectorAll(".accent button");
-  for (var i = 0; i < bs.length; i++) {
-    var on = bs[i].getAttribute("data-accent") === accent;
-    bs[i].classList.toggle("on", on); bs[i].setAttribute("aria-pressed", on);
+function speak(text, btn){
+  if (!speakOK || !text) return;
+  stopAll();
+  var id = hashText(text);
+  if (audioOK && audioIndex[id]) {
+    // play() is called synchronously inside the tap handler (required by iOS Safari)
+    var a = new Audio("audio/us/" + id + ".mp3");
+    a.preload = "auto";
+    curAudio = a; curBtn = btn || null; if (curBtn) curBtn.classList.add("playing");
+    var failed = false;
+    var fallback = function(){
+      if (failed || curAudio !== a) return; failed = true;
+      curAudio = null; clearPlaying(); speakSynth(text, btn);
+    };
+    a.onended = function(){ if (curAudio === a) { curAudio = null; clearPlaying(); } };
+    a.onerror = fallback;
+    var pr; try { pr = a.play(); } catch (e) { fallback(); return; }
+    if (pr && pr.catch) pr.catch(fallback);
+    return;
   }
+  speakSynth(text, btn);
 }
-function setAccent(a){ accent = a; try { localStorage.setItem("word-accent", a); } catch (e) {} updateAccentUI(); }
 document.addEventListener("click", function(e){
   var t = e.target.closest ? e.target.closest("button") : null;
   if (!t) return;
   if (t.classList.contains("spk")) { e.preventDefault(); speak(t.getAttribute("data-say"), t); }
-  else if (t.hasAttribute("data-accent")) { e.preventDefault(); setAccent(t.getAttribute("data-accent")); }
 });
 
 var CJK = /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
@@ -131,19 +178,15 @@ function splitSentences(node){
   return pieces;
 }
 function addSpeech(body, word){
-  if (!speechOK) return;
-  // Title: "get｜变成拥有" -> word + speaker + US/UK toggle + ｜中文
+  if (!speakOK) return;
+  // Title: "get｜变成拥有" -> word + speaker + ｜中文
   var h1 = body.querySelector("h1");
   if (h1) {
     var full = h1.textContent, zh = full.indexOf("｜") >= 0 ? full.slice(full.indexOf("｜")) : "";
     h1.textContent = "";
     var w = document.createElement("span"); w.className = "hw"; w.textContent = word; h1.appendChild(w);
     h1.appendChild(spkBtn(word, "big"));
-    var tg = document.createElement("span"); tg.className = "accent"; tg.setAttribute("role", "group"); tg.setAttribute("aria-label", "口音");
-    tg.innerHTML = '<button type="button" data-accent="en-US">US</button><button type="button" data-accent="en-GB">UK</button>';
-    h1.appendChild(tg);
     if (zh) { var z = document.createElement("span"); z.className = "zh"; z.textContent = zh; h1.appendChild(z); }
-    updateAccentUI();
   }
   // English sentences in target sections
   var section = "", kids = body.children;
@@ -232,7 +275,7 @@ function vocabParts(parts){
     if(p.sep!==undefined){ h+='<span class="sep">'+esc(p.sep)+'</span>'; return; }
     if(p.en!==undefined){
       h+='<span class="vt"><span class="en">'+esc(p.en)+'</span>';
-      if(speechOK) h+=spkBtn(p.en,"sm").outerHTML;
+      if(speakOK) h+=spkBtn(p.en,"sm").outerHTML;
       h+='</span>';
       if(p.zh!==undefined) h+=' <span class="zh">'+esc(p.zh)+'</span>';
     } else if(p.zh!==undefined){
@@ -250,7 +293,6 @@ function showVocab(fg){
   var h='<div class="vocabpage">';
   h+='<div class="meta">'+cnDate(g.date)+' · '+esc(tab.label)+'</div>';
   h+='<h1 class="vtitle"><span>'+esc(g.title)+'</span>';
-  if(speechOK) h+='<span class="accent" role="group" aria-label="口音"><button type="button" data-accent="en-US">US</button><button type="button" data-accent="en-GB">UK</button></span>';
   h+='</h1>';
   if(tab.groups.length>1){
     h+='<div class="groups">'+tab.groups.map(function(x){return '<a class="glink'+(x.id===g.id?" on":"")+'" href="#vocab/'+encodeURIComponent(x.id)+'">'+esc(x.calendar_label||x.title)+'</a>'}).join("")+'</div>';
@@ -265,7 +307,6 @@ function showVocab(fg){
   }
   h+='</div>';
   $("main").innerHTML=h;
-  updateAccentUI();
   document.title=(g.calendar_label||g.title)+" · word";
   $("side").classList.remove("open");$("toggle").setAttribute("aria-expanded","false");
   window.scrollTo(0,0);
@@ -304,13 +345,14 @@ $("grid").addEventListener("click",function(e){
 });
 $("prev").onclick=function(){view.m--;if(view.m<0){view.m=11;view.y--}renderCal()};
 $("next").onclick=function(){view.m++;if(view.m>11){view.m=0;view.y++}renderCal()};
-$("q").addEventListener("input",renderAll);
+$("q").addEventListener("input",renderDay);
 $("toggle").onclick=function(){var o=$("side").classList.toggle("open");this.setAttribute("aria-expanded",o)};
 $("home").onclick=function(e){e.preventDefault();history.replaceState(null,"",location.pathname);route()};
 window.addEventListener("hashchange",route);
 Promise.all([
   fetch("data/index.json").then(function(r){return r.json()}),
+  fetch("audio/manifest.json").then(function(r){return r.ok?r.json():{us:[]}}).catch(function(){return {us:[]}}).then(function(m){(m.us||[]).forEach(function(h){audioIndex[h]=true});return 1}),
   fetch("data/vocab.json").then(function(r){return r.ok?r.json():{tabs:[]}}).catch(function(){return {tabs:[]}})
-]).then(function(res){words=res[0].words;vocab=res[1]&&res[1].tabs?res[1]:{tabs:[]};var t=todayStr().split("-");view={y:+t[0],m:+t[1]-1};route()})
+]).then(function(res){words=res[0].words;vocab=res[2]&&res[2].tabs?res[2]:{tabs:[]};var t=todayStr().split("-");view={y:+t[0],m:+t[1]-1};route()})
  .catch(function(){$("main").innerHTML='<p class="muted">载入失败，请刷新。</p>'});
 })();

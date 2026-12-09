@@ -24,13 +24,18 @@ main{flex:1;min-width:0;padding:24px 32px 80px}
 .list{margin-top:20px}
 #q{width:100%;padding:9px 12px;border:1px solid var(--ink);border-radius:8px;font:inherit;font-size:15px;background:#fff}
 #q:focus{outline:2px solid var(--red);outline-offset:1px}
-#daylist{margin:14px 0 4px;font-size:13px;color:var(--mute)}
-ul#all{list-style:none;margin:8px 0 0;padding:0}
-#all li a,.dayitem{display:flex;justify-content:space-between;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer}
-#all li a:hover,.dayitem:hover{background:#fafafa}
-#all .w,.dayitem .w{font-weight:700}
-#all .t,.dayitem .t{color:var(--mute);font-size:14px;text-align:right}
-#all li a.cur,.dayitem.cur{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
+#daylist{margin:14px 0 4px}
+a.item{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;cursor:pointer;font-size:15px;line-height:1.5}
+a.item:hover{background:#fafafa}
+a.item .w{font-weight:700;font-size:15px}
+a.item .t{color:var(--mute);font-size:14px;text-align:right}
+a.item.cur{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
+.noresult{padding:8px 6px;font-size:14px}
+.alldet{margin-top:16px}
+.alldet summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0;list-style:none}
+.alldet summary::-webkit-details-marker{display:none}
+.alldet summary::before{content:"▸ ";color:var(--red)}
+.alldet[open] summary::before{content:"▾ "}
 .daytag{color:var(--ink);font-weight:700;font-size:14px;margin-bottom:2px}
 .muted{color:var(--mute)}
 main .meta{color:var(--mute);font-size:14px}
@@ -60,10 +65,6 @@ main code{background:#f5f5f5;padding:1px 5px;border-radius:4px}
 .spk.big{width:1.15em;height:1.15em;margin-left:.15em}
 .spk.big svg{width:.85em;height:.85em}
 h1 .zh{margin-left:.15em}
-.accent{display:inline-flex;vertical-align:middle;border:1px solid #ccc;border-radius:999px;overflow:hidden;margin:0 .15em 0 .1em;font-size:.42em;line-height:1;font-weight:400;letter-spacing:.3px}
-.accent button{padding:.35em .6em;color:#888}
-.accent button.on{color:#fff;background:var(--ink)}
-.accent button+button{border-left:1px solid #ccc}
 
 /* tabs */
 .top{gap:12px}
@@ -71,12 +72,10 @@ h1 .zh{margin-left:.15em}
 .tab{color:var(--mute);text-decoration:none;font-size:15px;padding:4px 10px;border-bottom:2px solid transparent;white-space:nowrap}
 .tab:hover{color:var(--ink)}
 .tab.on{color:var(--ink);font-weight:700;border-bottom-color:var(--red)}
-.dayitem.vocab .w,#all a.vocab .w{font-weight:700}
-.dayitem.vocab .w::before,#all a.vocab .w::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:2px}
+.item.vocab .w::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:2px}
 
 /* vocabulary page */
 .vocabpage h1.vtitle{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
-.vocabpage h1.vtitle .accent{font-size:13px;margin-left:6px}
 .groups{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .glink{border:1px solid var(--line);border-radius:999px;padding:2px 12px;color:var(--ink);text-decoration:none;font-size:14px}
 .glink.on{border-color:var(--ink)}
