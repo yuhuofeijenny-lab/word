@@ -1,4 +1,27 @@
 (function(){
+/* ---------- Fresh data: build-versioned URLs + no-cache; reload when a new build is published ---------- */
+var BUILD = (document.querySelector('meta[name="build-id"]') || {content: ""}).getAttribute("content") || "";
+function vurl(u){ return u + (u.indexOf("?") >= 0 ? "&" : "?") + "v=" + encodeURIComponent(BUILD); }
+function getFresh(u, mode){ return fetch(vurl(u), { cache: mode || "no-cache" }); }
+var reloading = false;
+function checkForUpdate(){
+  if (reloading || !BUILD) return;
+  fetch("data/index.json?v=" + encodeURIComponent(BUILD) + "&t=" + Date.now(), { cache: "no-store" })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if (d && d.build && d.build !== BUILD) {
+        // guard against reload loops if index.html itself is still served from the HTTP cache (GitHub Pages: max-age=600)
+        var tried = null; try { tried = sessionStorage.getItem("word-reload-for"); } catch (e) {}
+        if (tried === d.build) return;
+        try { sessionStorage.setItem("word-reload-for", d.build); } catch (e) {}
+        reloading = true; location.reload();
+      }
+    })
+    .catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") checkForUpdate(); });
+window.addEventListener("pageshow", function(e){ if (e.persisted) checkForUpdate(); });
+
 var $=function(i){return document.getElementById(i)};
 var WD=["日","一","二","三","四","五","六"];
 var words=[],cur=null,view=null,sel=null;
@@ -319,7 +342,7 @@ function show(w){
   var main=$("main");
   main.innerHTML='<div class="meta">'+cnDate(w.date)+'</div>'+(w.image?'<img class="hero" src="'+w.image+'" alt="'+esc(w.word)+'">':"")+'<div id="body"></div>';
   document.title=w.word+" · word";
-  fetch(w.html).then(function(r){return r.text()}).then(function(t){$("body").innerHTML=t;addSpeech($("body"),w.word)});
+  getFresh(w.html).then(function(r){return r.text()}).then(function(t){$("body").innerHTML=t;addSpeech($("body"),w.word)});
   $("side").classList.remove("open");$("toggle").setAttribute("aria-expanded","false");
   window.scrollTo(0,0);
 }
@@ -347,12 +370,12 @@ $("prev").onclick=function(){view.m--;if(view.m<0){view.m=11;view.y--}renderCal(
 $("next").onclick=function(){view.m++;if(view.m>11){view.m=0;view.y++}renderCal()};
 $("q").addEventListener("input",renderDay);
 $("toggle").onclick=function(){var o=$("side").classList.toggle("open");this.setAttribute("aria-expanded",o)};
-$("home").onclick=function(e){e.preventDefault();history.replaceState(null,"",location.pathname);route()};
+$("home").onclick=function(e){e.preventDefault();location.reload()};  // standalone web app has no reload button
 window.addEventListener("hashchange",route);
 Promise.all([
-  fetch("data/index.json").then(function(r){return r.json()}),
-  fetch("audio/manifest.json").then(function(r){return r.ok?r.json():{us:[]}}).catch(function(){return {us:[]}}).then(function(m){(m.us||[]).forEach(function(h){audioIndex[h]=true});return 1}),
-  fetch("data/vocab.json").then(function(r){return r.ok?r.json():{tabs:[]}}).catch(function(){return {tabs:[]}})
+  getFresh("data/index.json").then(function(r){return r.json()}),
+  getFresh("audio/manifest.json").then(function(r){return r.ok?r.json():{us:[]}}).catch(function(){return {us:[]}}).then(function(m){(m.us||[]).forEach(function(h){audioIndex[h]=true});return 1}),
+  getFresh("data/vocab.json").then(function(r){return r.ok?r.json():{tabs:[]}}).catch(function(){return {tabs:[]}})
 ]).then(function(res){words=res[0].words;vocab=res[2]&&res[2].tabs?res[2]:{tabs:[]};var t=todayStr().split("-");view={y:+t[0],m:+t[1]-1};route()})
  .catch(function(){$("main").innerHTML='<p class="muted">载入失败，请刷新。</p>'});
 })();
