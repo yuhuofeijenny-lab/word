@@ -277,6 +277,7 @@ function annotateBlock(block, word){
       sentences.forEach(function(sn){
         var st = sn.map(function(n){ return n.nodeValue; }).join("");
         if (!isEnglish(st)) return;
+        if ((st.match(/[A-Za-z][A-Za-z'\-]*/g) || []).length < 3) return;  // e.g. a lone "AI" left in the Chinese translation
         var say = cleanSay(st, word);
         if (!say) return;
         var last = sn[sn.length - 1];
