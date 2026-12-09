@@ -1,0 +1,442 @@
+{
+ "tabs": [
+  {
+   "id": "imaging",
+   "label": "影像词汇",
+   "groups": [
+    {
+     "id": "imaging-1",
+     "title": "影像常用词 · 第1组",
+     "calendar_label": "影像常用词（第1组）",
+     "date": "2026-12-09",
+     "sections": [
+      {
+       "heading": "看到了什么（征象）",
+       "items": [
+        [
+         {
+          "en": "lesion",
+          "zh": "病灶"
+         }
+        ],
+        [
+         {
+          "en": "mass",
+          "zh": "肿块"
+         }
+        ],
+        [
+         {
+          "en": "nodule",
+          "zh": "结节（小的）"
+         }
+        ],
+        [
+         {
+          "en": "cyst",
+          "zh": "囊肿"
+         }
+        ],
+        [
+         {
+          "en": "edema",
+          "zh": "水肿"
+         }
+        ],
+        [
+         {
+          "en": "hemorrhage",
+          "zh": "出血"
+         }
+        ],
+        [
+         {
+          "en": "infarction",
+          "zh": "梗死"
+         }
+        ],
+        [
+         {
+          "en": "calcification",
+          "zh": "钙化"
+         }
+        ],
+        [
+         {
+          "en": "necrosis",
+          "zh": "坏死"
+         }
+        ],
+        [
+         {
+          "en": "enhancement",
+          "zh": "强化"
+         },
+         {
+          "sep": " — "
+         },
+         {
+          "en": "homogeneous",
+          "zh": "均匀"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "heterogeneous",
+          "zh": "不均匀"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "ring enhancement",
+          "zh": "环形强化"
+         }
+        ],
+        [
+         {
+          "en": "mass effect",
+          "zh": "占位效应"
+         }
+        ],
+        [
+         {
+          "en": "midline shift",
+          "zh": "中线移位"
+         }
+        ],
+        [
+         {
+          "en": "atrophy",
+          "zh": "萎缩"
+         }
+        ],
+        [
+         {
+          "en": "dilatation",
+          "zh": "扩张"
+         }
+        ]
+       ]
+      },
+      {
+       "heading": "信号和密度",
+       "items": [
+        [
+         {
+          "en": "hyperintense"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "hypointense"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "isointense"
+         },
+         {
+          "zh": "高 / 低 / 等信号（MRI）"
+         }
+        ],
+        [
+         {
+          "en": "hyperdense"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "hypodense"
+         },
+         {
+          "zh": "高 / 低密度（CT）"
+         }
+        ],
+        [
+         {
+          "en": "restricted diffusion",
+          "zh": "弥散受限"
+         }
+        ],
+        [
+         {
+          "en": "signal void",
+          "zh": "流空"
+         }
+        ]
+       ]
+      },
+      {
+       "heading": "部位和方向",
+       "items": [
+        [
+         {
+          "en": "anterior"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "posterior"
+         },
+         {
+          "zh": "前 / 后"
+         }
+        ],
+        [
+         {
+          "en": "superior"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "inferior"
+         },
+         {
+          "zh": "上 / 下"
+         }
+        ],
+        [
+         {
+          "en": "medial"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "lateral"
+         },
+         {
+          "zh": "内侧 / 外侧"
+         }
+        ],
+        [
+         {
+          "en": "bilateral",
+          "zh": "双侧"
+         }
+        ],
+        [
+         {
+          "en": "ipsilateral"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "contralateral"
+         },
+         {
+          "zh": "同侧 / 对侧"
+         }
+        ],
+        [
+         {
+          "en": "cortex",
+          "zh": "皮层"
+         }
+        ],
+        [
+         {
+          "en": "white matter",
+          "zh": "白质"
+         }
+        ],
+        [
+         {
+          "en": "basal ganglia",
+          "zh": "基底节"
+         }
+        ],
+        [
+         {
+          "en": "ventricle",
+          "zh": "脑室"
+         }
+        ]
+       ]
+      },
+      {
+       "heading": "结论用语",
+       "items": [
+        [
+         {
+          "en": "unremarkable",
+          "zh": "未见明显异常（报告里最常见的一个词）"
+         }
+        ],
+        [
+         {
+          "en": "suggestive of"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "consistent with"
+         },
+         {
+          "zh": "提示 / 符合"
+         }
+        ],
+        [
+         {
+          "en": "differential diagnosis",
+          "zh": "鉴别诊断"
+         }
+        ],
+        [
+         {
+          "en": "follow-up",
+          "zh": "随访"
+         }
+        ],
+        [
+         {
+          "en": "recommend",
+          "zh": "建议"
+         }
+        ],
+        [
+         {
+          "en": "benign"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "malignant"
+         },
+         {
+          "zh": "良性 / 恶性"
+         }
+        ],
+        [
+         {
+          "en": "metastasis",
+          "zh": "转移"
+         }
+        ]
+       ]
+      },
+      {
+       "heading": "身体里常听到的",
+       "items": [
+        [
+         {
+          "en": "insulin",
+          "zh": "胰岛素（来自拉丁语 insula \"小岛\"，因为它产自胰岛）"
+         }
+        ],
+        [
+         {
+          "en": "glucose",
+          "zh": "葡萄糖"
+         }
+        ],
+        [
+         {
+          "en": "hormone",
+          "zh": "激素"
+         }
+        ],
+        [
+         {
+          "en": "pancreas",
+          "zh": "胰腺"
+         }
+        ],
+        [
+         {
+          "en": "liver",
+          "zh": "肝"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "hepatic"
+         }
+        ],
+        [
+         {
+          "en": "kidney",
+          "zh": "肾"
+         },
+         {
+          "sep": " / "
+         },
+         {
+          "en": "renal"
+         }
+        ],
+        [
+         {
+          "en": "spleen",
+          "zh": "脾"
+         }
+        ],
+        [
+         {
+          "en": "thyroid",
+          "zh": "甲状腺"
+         }
+        ]
+       ]
+      }
+     ],
+     "tip": {
+      "heading": "小窍门",
+      "parts": [
+       {
+        "zh": "很多词有\"英语日常词 + 拉丁/希腊医学形容词\"两套："
+       },
+       {
+        "en": "kidney"
+       },
+       {
+        "zh": " 是肾，报告里写 "
+       },
+       {
+        "en": "renal"
+       },
+       {
+        "zh": "；"
+       },
+       {
+        "en": "liver"
+       },
+       {
+        "zh": " 是肝，写 "
+       },
+       {
+        "en": "hepatic"
+       },
+       {
+        "zh": "；"
+       },
+       {
+        "en": "brain"
+       },
+       {
+        "zh": " 是脑，写 "
+       },
+       {
+        "en": "cerebral"
+       },
+       {
+        "zh": "。"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

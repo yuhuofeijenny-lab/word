@@ -5,7 +5,25 @@ var words=[],cur=null,view=null,sel=null;
 function pad(n){return (n<10?"0":"")+n}
 function todayStr(){var d=new Date(Date.now()+(8*60+new Date().getTimezoneOffset())*60000);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var vocab={tabs:[]};
+function isVocab(w){return !!w&&w.type==="vocab"}
+function entryHref(w){return "#"+(isVocab(w)?"vocab/":"")+encodeURIComponent(w.word)}
+function entryId(w){return w?(isVocab(w)?"v:":"w:")+w.word:""}
 function byDate(d){return words.filter(function(w){return w.date===d})}
+function renderTabs(active){
+  var h='<a class="tab'+(active==="words"?" on":"")+'" href="#">单词</a>';
+  vocab.tabs.forEach(function(t){
+    h+='<a class="tab'+(active===t.id?" on":"")+'" href="#vocab/'+encodeURIComponent(t.id)+'">'+esc(t.label)+'</a>';
+  });
+  $("tabs").innerHTML=h;
+}
+function findGroup(id){
+  for(var i=0;i<vocab.tabs.length;i++){var t=vocab.tabs[i];
+    for(var j=0;j<t.groups.length;j++){ if(t.groups[j].id===id) return {tab:t,group:t.groups[j]}; }
+    if(t.id===id&&t.groups.length) return {tab:t,group:t.groups[0]};
+  }
+  return null;
+}
 function cnDate(d){var p=d.split("-");return p[0]+" 年 "+(+p[1])+" 月 "+(+p[2])+" 日"}
 
 function renderCal(){
@@ -26,13 +44,13 @@ function renderDay(){
   if(!sel){el.innerHTML="";return}
   var ws=byDate(sel);
   el.innerHTML='<div class="daytag">'+cnDate(sel)+" · "+ws.length+" 词</div>"+ws.map(function(w){
-    return '<a class="dayitem'+(cur&&cur.word===w.word?" cur":"")+'" href="#'+encodeURIComponent(w.word)+'"><span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+'</span></a>'}).join("");
+    return '<a class="dayitem'+(isVocab(w)?" vocab":"")+(cur&&entryId(cur)===entryId(w)?" cur":"")+'" href="'+entryHref(w)+'">'+(isVocab(w)?'<span class="w">'+esc(w.title)+'</span><span class="t">词汇表</span>':'<span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+'</span>')+'</a>'}).join("");
 }
 function renderAll(){
   var q=$("q").value.trim().toLowerCase();
   var ws=words.slice().reverse().filter(function(w){return !q||(w.word+" "+w.title+" "+w.text).toLowerCase().indexOf(q)>=0});
   $("all").innerHTML=ws.length?ws.map(function(w){
-    return '<li><a class="'+(cur&&cur.word===w.word?"cur":"")+'" href="#'+encodeURIComponent(w.word)+'"><span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+' · '+w.date.slice(5)+'</span></a></li>'}).join(""):'<li class="muted" style="padding:8px 6px">没有匹配的词</li>';
+    return '<li><a class="'+(isVocab(w)?"vocab ":"")+(cur&&entryId(cur)===entryId(w)?"cur":"")+'" href="'+entryHref(w)+'">'+(isVocab(w)?'<span class="w">'+esc(w.title)+'</span><span class="t">词汇表 · '+w.date.slice(5)+'</span>':'<span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+' · '+w.date.slice(5)+'</span>')+'</a></li>'}).join(""):'<li class="muted" style="padding:8px 6px">没有匹配的词</li>';
 }
 
 /* ---------- Pronunciation (Web Speech API) ---------- */
@@ -206,10 +224,57 @@ function annotateBlock(block, word){
   });
 }
 
+
+/* ---------- Vocabulary tabs (data/vocab.json) ---------- */
+function vocabParts(parts){
+  var h="";
+  (parts||[]).forEach(function(p){
+    if(p.sep!==undefined){ h+='<span class="sep">'+esc(p.sep)+'</span>'; return; }
+    if(p.en!==undefined){
+      h+='<span class="vt"><span class="en">'+esc(p.en)+'</span>';
+      if(speechOK) h+=spkBtn(p.en,"sm").outerHTML;
+      h+='</span>';
+      if(p.zh!==undefined) h+=' <span class="zh">'+esc(p.zh)+'</span>';
+    } else if(p.zh!==undefined){
+      h+='<span class="zh">'+esc(p.zh)+'</span>';
+    }
+  });
+  return h;
+}
+function showVocab(fg){
+  var tab=fg.tab, g=fg.group;
+  cur={type:"vocab",word:g.id,date:g.date,title:g.calendar_label||g.title};
+  sel=g.date;
+  var p=g.date.split("-");view={y:+p[0],m:+p[1]-1};
+  renderTabs(tab.id);renderCal();renderDay();renderAll();
+  var h='<div class="vocabpage">';
+  h+='<div class="meta">'+cnDate(g.date)+' · '+esc(tab.label)+'</div>';
+  h+='<h1 class="vtitle"><span>'+esc(g.title)+'</span>';
+  if(speechOK) h+='<span class="accent" role="group" aria-label="口音"><button type="button" data-accent="en-US">US</button><button type="button" data-accent="en-GB">UK</button></span>';
+  h+='</h1>';
+  if(tab.groups.length>1){
+    h+='<div class="groups">'+tab.groups.map(function(x){return '<a class="glink'+(x.id===g.id?" on":"")+'" href="#vocab/'+encodeURIComponent(x.id)+'">'+esc(x.calendar_label||x.title)+'</a>'}).join("")+'</div>';
+  }
+  (g.sections||[]).forEach(function(sec){
+    h+='<h2>'+esc(sec.heading)+'</h2><ul class="vlist">';
+    (sec.items||[]).forEach(function(item){ h+='<li>'+vocabParts(item)+'</li>'; });
+    h+='</ul>';
+  });
+  if(g.tip){
+    h+='<h2>'+esc(g.tip.heading||"小窍门")+'</h2><p class="tip">'+vocabParts(g.tip.parts)+'</p>';
+  }
+  h+='</div>';
+  $("main").innerHTML=h;
+  updateAccentUI();
+  document.title=(g.calendar_label||g.title)+" · word";
+  $("side").classList.remove("open");$("toggle").setAttribute("aria-expanded","false");
+  window.scrollTo(0,0);
+}
+
 function show(w){
   cur=w;sel=w.date;
   var p=w.date.split("-");view={y:+p[0],m:+p[1]-1};
-  renderCal();renderDay();renderAll();
+  renderTabs("words");renderCal();renderDay();renderAll();
   var main=$("main");
   main.innerHTML='<div class="meta">'+cnDate(w.date)+'</div>'+(w.image?'<img class="hero" src="'+w.image+'" alt="'+esc(w.word)+'">':"")+'<div id="body"></div>';
   document.title=w.word+" · word";
@@ -219,18 +284,23 @@ function show(w){
 }
 function route(){
   var h=decodeURIComponent(location.hash.replace(/^#/,""));
+  if(h.indexOf("vocab/")===0){
+    var fg=findGroup(h.slice(6));
+    if(fg){showVocab(fg);return}
+  }
   var w=null;
   if(h){
-    w=words.filter(function(x){return x.word===h})[0];
-    if(!w&&/^\d{4}-\d{2}-\d{2}$/.test(h)){var l=byDate(h);w=l[l.length-1]}
+    w=words.filter(function(x){return !isVocab(x)&&x.word===h})[0];
+    if(!w&&/^\d{4}-\d{2}-\d{2}$/.test(h)){var l=byDate(h);w=l[l.length-1];if(isVocab(w)){showVocab(findGroup(w.word));return}}
   }
-  if(!w)w=words[words.length-1];
-  if(w)show(w);else $("main").innerHTML='<p class="muted">还没有单词。</p>';
+  if(!w){var plain=words.filter(function(x){return !isVocab(x)});w=plain[plain.length-1]||words[words.length-1]}
+  if(!w){$("main").innerHTML='<p class="muted">还没有单词。</p>';return}
+  if(isVocab(w))showVocab(findGroup(w.word));else show(w);
 }
 $("grid").addEventListener("click",function(e){
   var d=e.target.getAttribute&&e.target.getAttribute("data-d");if(!d)return;
   sel=d;renderCal();renderDay();
-  var l=byDate(d);if(l.length===1)location.hash="#"+encodeURIComponent(l[0].word);
+  var l=byDate(d);if(l.length===1)location.hash=entryHref(l[0]);
 });
 $("prev").onclick=function(){view.m--;if(view.m<0){view.m=11;view.y--}renderCal()};
 $("next").onclick=function(){view.m++;if(view.m>11){view.m=0;view.y++}renderCal()};
@@ -238,6 +308,9 @@ $("q").addEventListener("input",renderAll);
 $("toggle").onclick=function(){var o=$("side").classList.toggle("open");this.setAttribute("aria-expanded",o)};
 $("home").onclick=function(e){e.preventDefault();history.replaceState(null,"",location.pathname);route()};
 window.addEventListener("hashchange",route);
-fetch("data/index.json").then(function(r){return r.json()}).then(function(d){words=d.words;var t=todayStr().split("-");view={y:+t[0],m:+t[1]-1};route()})
+Promise.all([
+  fetch("data/index.json").then(function(r){return r.json()}),
+  fetch("data/vocab.json").then(function(r){return r.ok?r.json():{tabs:[]}}).catch(function(){return {tabs:[]}})
+]).then(function(res){words=res[0].words;vocab=res[1]&&res[1].tabs?res[1]:{tabs:[]};var t=todayStr().split("-");view={y:+t[0],m:+t[1]-1};route()})
  .catch(function(){$("main").innerHTML='<p class="muted">载入失败，请刷新。</p>'});
 })();
