@@ -1,0 +1,243 @@
+(function(){
+var $=function(i){return document.getElementById(i)};
+var WD=["日","一","二","三","四","五","六"];
+var words=[],cur=null,view=null,sel=null;
+function pad(n){return (n<10?"0":"")+n}
+function todayStr(){var d=new Date(Date.now()+(8*60+new Date().getTimezoneOffset())*60000);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function byDate(d){return words.filter(function(w){return w.date===d})}
+function cnDate(d){var p=d.split("-");return p[0]+" 年 "+(+p[1])+" 月 "+(+p[2])+" 日"}
+
+function renderCal(){
+  var y=view.y,m=view.m;
+  $("monthlabel").textContent=y+" 年 "+(m+1)+" 月";
+  var h=WD.map(function(w){return '<div class="wd">'+w+'</div>'}).join("");
+  var first=new Date(Date.UTC(y,m,1)).getUTCDay(),n=new Date(Date.UTC(y,m+1,0)).getUTCDate(),t=todayStr();
+  for(var i=0;i<first;i++)h+="<div></div>";
+  for(var d=1;d<=n;d++){
+    var ds=y+"-"+pad(m+1)+"-"+pad(d),has=byDate(ds).length>0;
+    var c="d"+(has?" has":"")+(ds===sel?" sel":"")+(ds===t?" today":"");
+    h+='<div class="'+c+'"'+(has?' data-d="'+ds+'" role="button" tabindex="0"':"")+'>'+d+'</div>';
+  }
+  $("grid").innerHTML=h;
+}
+function renderDay(){
+  var el=$("daylist");
+  if(!sel){el.innerHTML="";return}
+  var ws=byDate(sel);
+  el.innerHTML='<div class="daytag">'+cnDate(sel)+" · "+ws.length+" 词</div>"+ws.map(function(w){
+    return '<a class="dayitem'+(cur&&cur.word===w.word?" cur":"")+'" href="#'+encodeURIComponent(w.word)+'"><span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+'</span></a>'}).join("");
+}
+function renderAll(){
+  var q=$("q").value.trim().toLowerCase();
+  var ws=words.slice().reverse().filter(function(w){return !q||(w.word+" "+w.title+" "+w.text).toLowerCase().indexOf(q)>=0});
+  $("all").innerHTML=ws.length?ws.map(function(w){
+    return '<li><a class="'+(cur&&cur.word===w.word?"cur":"")+'" href="#'+encodeURIComponent(w.word)+'"><span class="w">'+esc(w.word)+'</span><span class="t">'+esc(w.title)+' · '+w.date.slice(5)+'</span></a></li>'}).join(""):'<li class="muted" style="padding:8px 6px">没有匹配的词</li>';
+}
+
+/* ---------- Pronunciation (Web Speech API) ---------- */
+var synth = window.speechSynthesis;
+var speechOK = !!(synth && window.SpeechSynthesisUtterance);
+var accent = "en-US";
+try { var saved = localStorage.getItem("word-accent"); if (saved === "en-GB" || saved === "en-US") accent = saved; } catch (e) {}
+var voices = [];
+function loadVoices(){ try { voices = synth.getVoices() || []; } catch (e) {} }
+if (speechOK) { loadVoices(); if (synth.addEventListener) synth.addEventListener("voiceschanged", loadVoices); else synth.onvoiceschanged = loadVoices; }
+function pickVoice(){
+  if (!voices.length) loadVoices();
+  var want = accent.toLowerCase();
+  var same = voices.filter(function(v){ return (v.lang || "").replace("_", "-").toLowerCase() === want; });
+  if (!same.length) same = voices.filter(function(v){ return /^en/i.test(v.lang || ""); });
+  same.sort(function(a, b){ return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
+  return same[0] || null;
+}
+var SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+function spkBtn(text, cls){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "spk" + (cls ? " " + cls : "");
+  b.setAttribute("data-say", text); b.setAttribute("aria-label", "朗读: " + text); b.title = text;
+  b.innerHTML = SPK; return b;
+}
+var curBtn = null, keepAlive = null;
+function clearPlaying(){ if (curBtn) curBtn.classList.remove("playing"); curBtn = null; if (keepAlive) { clearInterval(keepAlive); keepAlive = null; } }
+function speak(text, btn){
+  if (!speechOK || !text) return;
+  if (synth.speaking || synth.pending) { try { synth.cancel(); } catch (e) {} }
+  clearPlaying();
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = accent;
+  var v = pickVoice(); if (v) u.voice = v;
+  u.rate = 0.95;
+  curBtn = btn || null; if (curBtn) curBtn.classList.add("playing");
+  u.onend = u.onerror = clearPlaying;
+  synth.speak(u);
+  // Chrome desktop can stall on long utterances; periodic resume keeps it going (harmless on iOS)
+  keepAlive = setInterval(function(){ if (!synth.speaking) { clearPlaying(); } else { try { synth.resume(); } catch (e) {} } }, 8000);
+}
+function updateAccentUI(){
+  var bs = document.querySelectorAll(".accent button");
+  for (var i = 0; i < bs.length; i++) {
+    var on = bs[i].getAttribute("data-accent") === accent;
+    bs[i].classList.toggle("on", on); bs[i].setAttribute("aria-pressed", on);
+  }
+}
+function setAccent(a){ accent = a; try { localStorage.setItem("word-accent", a); } catch (e) {} updateAccentUI(); }
+document.addEventListener("click", function(e){
+  var t = e.target.closest ? e.target.closest("button") : null;
+  if (!t) return;
+  if (t.classList.contains("spk")) { e.preventDefault(); speak(t.getAttribute("data-say"), t); }
+  else if (t.hasAttribute("data-accent")) { e.preventDefault(); setAccent(t.getAttribute("data-accent")); }
+});
+
+var CJK = /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+var SPEAK_SECTIONS = /原始画面|核心意象|一语道破/;
+function cleanSay(s, word){
+  s = s.replace(/_{2,}/g, word).replace(/[“”"]/g, "").replace(/\s+/g, " ").trim();
+  return s.replace(/^[\s,;:，；：]+/, "").replace(/[\s,;:，；：]+$/, "");
+}
+function isEnglish(s){
+  var letters = (s.match(/[A-Za-z]/g) || []).length, cjk = (s.match(/[\u3400-\u9fff]/g) || []).length;
+  return letters >= 2 && cjk === 0;
+}
+// Split a text node into sentence pieces; returns [{node, text}] where text is piece content.
+function splitSentences(node){
+  var pieces = [], rest = node;
+  var re = /[.!?]["'”’)\]]*\s+(?=[A-Z"“'(])/g, m;
+  var text = rest.nodeValue;
+  while ((m = re.exec(text))) {
+    var cut = m.index + m[0].length;
+    var tail = rest.splitText(cut);
+    pieces.push(rest); rest = tail; text = rest.nodeValue; re.lastIndex = 0;
+  }
+  pieces.push(rest);
+  return pieces;
+}
+function addSpeech(body, word){
+  if (!speechOK) return;
+  // Title: "get｜变成拥有" -> word + speaker + US/UK toggle + ｜中文
+  var h1 = body.querySelector("h1");
+  if (h1) {
+    var full = h1.textContent, zh = full.indexOf("｜") >= 0 ? full.slice(full.indexOf("｜")) : "";
+    h1.textContent = "";
+    var w = document.createElement("span"); w.className = "hw"; w.textContent = word; h1.appendChild(w);
+    h1.appendChild(spkBtn(word, "big"));
+    var tg = document.createElement("span"); tg.className = "accent"; tg.setAttribute("role", "group"); tg.setAttribute("aria-label", "口音");
+    tg.innerHTML = '<button type="button" data-accent="en-US">US</button><button type="button" data-accent="en-GB">UK</button>';
+    h1.appendChild(tg);
+    if (zh) { var z = document.createElement("span"); z.className = "zh"; z.textContent = zh; h1.appendChild(z); }
+    updateAccentUI();
+  }
+  // English sentences in target sections
+  var section = "", kids = body.children;
+  for (var i = 0; i < kids.length; i++) {
+    var el = kids[i];
+    if (/^H[2-4]$/.test(el.tagName)) { section = el.textContent; continue; }
+    var blocks = [];
+    if (SPEAK_SECTIONS.test(section) && /^(P|BLOCKQUOTE|UL|OL)$/.test(el.tagName)) {
+      blocks = /^(UL|OL)$/.test(el.tagName) ? Array.prototype.slice.call(el.children) : [el];
+    } else if (/生活填空/.test(section) && /^(UL|OL)$/.test(el.tagName)) {
+      blocks = Array.prototype.slice.call(el.children);
+    }
+    blocks.forEach(function(b){ annotateBlock(b, word); });
+  }
+}
+function annotateBlock(block, word){
+  // runs = groups of child nodes separated by <br>
+  var runs = [[]], nodes = Array.prototype.slice.call(block.childNodes);
+  nodes.forEach(function(n){ if (n.nodeName === "BR") runs.push([]); else runs[runs.length - 1].push(n); });
+  runs.forEach(function(run){
+    if (!run.length) return;
+    // find where English starts/ends inside the run (by characters)
+    var text = run.map(function(n){ return n.textContent; }).join("");
+    if (!/[A-Za-z]/.test(text)) return;
+    // collect text nodes in order
+    var tnodes = [];
+    run.forEach(function(n){
+      if (n.nodeType === 3) tnodes.push(n);
+      else { var w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); var t; while ((t = w.nextNode())) tnodes.push(t); }
+    });
+    // cut text nodes at CJK boundaries so each text node is single-script-ish
+    var flat = [];
+    tnodes.forEach(function(tn){
+      var s = tn.nodeValue, cur = tn, start = 0;
+      for (var i = 1; i < s.length; i++) {
+        if (CJK.test(s[i]) !== CJK.test(s[i - 1])) {
+          var tail = cur.splitText(i - start); flat.push(cur); cur = tail; start = i;
+        }
+      }
+      flat.push(cur);
+    });
+    // group consecutive nodes into segments by script
+    var segs = [], seg = null;
+    flat.forEach(function(tn){
+      var cjk = CJK.test(tn.nodeValue);
+      if (!seg || seg.cjk !== cjk) { seg = { cjk: cjk, nodes: [] }; segs.push(seg); }
+      seg.nodes.push(tn);
+    });
+    segs.forEach(function(sg){
+      if (sg.cjk) return;
+      var stext = sg.nodes.map(function(n){ return n.nodeValue; }).join("");
+      if (!isEnglish(stext)) return;
+      // a lone English word / fragment inside a Chinese line is not an "English sentence"
+      if ((stext.match(/[A-Za-z][A-Za-z'\-]*/g) || []).length < 3) return;
+      // split into sentences across the segment's text nodes
+      var pieces = [];
+      sg.nodes.forEach(function(tn){ splitSentences(tn).forEach(function(p){ pieces.push(p); }); });
+      // group pieces into sentences (a new sentence starts after a piece that ends with . ! ?)
+      var sentences = [], curs = [];
+      pieces.forEach(function(p){
+        curs.push(p);
+        if (/[.!?]["'”’)\]]*\s*$/.test(p.nodeValue) || p === pieces[pieces.length - 1]) { sentences.push(curs); curs = []; }
+      });
+      if (curs.length) sentences.push(curs);
+      sentences.forEach(function(sn){
+        var st = sn.map(function(n){ return n.nodeValue; }).join("");
+        if (!isEnglish(st)) return;
+        var say = cleanSay(st, word);
+        if (!say) return;
+        var last = sn[sn.length - 1];
+        var btn = spkBtn(say, "sm");
+        // insert after last node, but before trailing whitespace
+        var parent = last.parentNode, trail = last.nodeValue.match(/\s+$/);
+        if (trail) last.splitText(last.nodeValue.length - trail[0].length);
+        parent.insertBefore(btn, last.nextSibling);
+      });
+    });
+  });
+}
+
+function show(w){
+  cur=w;sel=w.date;
+  var p=w.date.split("-");view={y:+p[0],m:+p[1]-1};
+  renderCal();renderDay();renderAll();
+  var main=$("main");
+  main.innerHTML='<div class="meta">'+cnDate(w.date)+'</div>'+(w.image?'<img class="hero" src="'+w.image+'" alt="'+esc(w.word)+'">':"")+'<div id="body"></div>';
+  document.title=w.word+" · word";
+  fetch(w.html).then(function(r){return r.text()}).then(function(t){$("body").innerHTML=t;addSpeech($("body"),w.word)});
+  $("side").classList.remove("open");$("toggle").setAttribute("aria-expanded","false");
+  window.scrollTo(0,0);
+}
+function route(){
+  var h=decodeURIComponent(location.hash.replace(/^#/,""));
+  var w=null;
+  if(h){
+    w=words.filter(function(x){return x.word===h})[0];
+    if(!w&&/^\d{4}-\d{2}-\d{2}$/.test(h)){var l=byDate(h);w=l[l.length-1]}
+  }
+  if(!w)w=words[words.length-1];
+  if(w)show(w);else $("main").innerHTML='<p class="muted">还没有单词。</p>';
+}
+$("grid").addEventListener("click",function(e){
+  var d=e.target.getAttribute&&e.target.getAttribute("data-d");if(!d)return;
+  sel=d;renderCal();renderDay();
+  var l=byDate(d);if(l.length===1)location.hash="#"+encodeURIComponent(l[0].word);
+});
+$("prev").onclick=function(){view.m--;if(view.m<0){view.m=11;view.y--}renderCal()};
+$("next").onclick=function(){view.m++;if(view.m>11){view.m=0;view.y++}renderCal()};
+$("q").addEventListener("input",renderAll);
+$("toggle").onclick=function(){var o=$("side").classList.toggle("open");this.setAttribute("aria-expanded",o)};
+$("home").onclick=function(e){e.preventDefault();history.replaceState(null,"",location.pathname);route()};
+window.addEventListener("hashchange",route);
+fetch("data/index.json").then(function(r){return r.json()}).then(function(d){words=d.words;var t=todayStr().split("-");view={y:+t[0],m:+t[1]-1};route()})
+ .catch(function(){$("main").innerHTML='<p class="muted">载入失败，请刷新。</p>'});
+})();

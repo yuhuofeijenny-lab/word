@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>word · 单词意象</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="word">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" id="home">word<span>·</span><small>单词意象</small></a>
+  <button id="toggle" class="toggle" aria-expanded="false">日历 / 词表</button>
+</header>
+<div class="layout">
+  <aside id="side">
+    <section class="cal">
+      <div class="calhead">
+        <button id="prev" aria-label="上个月">‹</button>
+        <strong id="monthlabel"></strong>
+        <button id="next" aria-label="下个月">›</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+    <section class="list">
+      <input id="q" type="search" placeholder="搜索单词或中文…" autocomplete="off">
+      <div id="daylist"></div>
+      <ul id="all"></ul>
+    </section>
+  </aside>
+  <main id="main"><p class="muted">载入中…</p></main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
