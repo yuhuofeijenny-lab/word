@@ -20,7 +20,7 @@ innovation 来自拉丁语 *innovare*：in-（进入）+ *novare*（使变新）
 三句话填同一个词，同一个画面。 Three sentences, one word, one picture.
 
 1. Online shopping was a big ______ in how people buy things. 网购大大改变了人们买东西的方式。
-2. AI is bringing ______ to medical imaging. AI 正在给医学影像带来创新。
+2. AI is bringing ______ to medical imaging. 人工智能正在给医学影像带来创新。
 3. Our school encourages ______ in the classroom. 我们学校鼓励课堂上的创新。
 
 答案 Answer: **innovation**
