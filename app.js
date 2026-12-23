@@ -221,9 +221,36 @@ function addSpeech(body, word){
       blocks = /^(UL|OL)$/.test(el.tagName) ? Array.prototype.slice.call(el.children) : [el];
     } else if (/生活填空/.test(section) && /^(UL|OL)$/.test(el.tagName)) {
       blocks = Array.prototype.slice.call(el.children);
+      blocks.forEach(function(b){ annotateFillBlank(b, word); });
+      continue;
     }
     blocks.forEach(function(b){ annotateBlock(b, word); });
   }
+}
+function annotateFillBlank(li, word){
+  // only the English clause that contains the blank gets a speaker (blank filled with the headword)
+  var tnodes=[]; var w=document.createTreeWalker(li, NodeFilter.SHOW_TEXT); var t;
+  while((t=w.nextNode())) tnodes.push(t);
+  var flat=[];
+  tnodes.forEach(function(tn){
+    var s=tn.nodeValue, cur=tn, start=0;
+    for(var i=1;i<s.length;i++){
+      if(CJK.test(s[i])!==CJK.test(s[i-1])){ var tail=cur.splitText(i-start); flat.push(cur); cur=tail; start=i; }
+    }
+    flat.push(cur);
+  });
+  var segs=[], seg=null;
+  flat.forEach(function(tn){ var cjk=CJK.test(tn.nodeValue); if(!seg||seg.cjk!==cjk){seg={cjk:cjk,nodes:[]};segs.push(seg);} seg.nodes.push(tn); });
+  segs.forEach(function(sg){
+    if(sg.cjk) return;
+    var st=sg.nodes.map(function(n){return n.nodeValue}).join("");
+    if(st.indexOf("______")<0 && st.indexOf("___")<0) return;
+    if(!isEnglish(st.replace(/_/g,"x"))) return;
+    var say=cleanSay(st, word); if(!say) return;
+    var last=sg.nodes[sg.nodes.length-1];
+    var trail=last.nodeValue.match(/\s+$/); if(trail) last.splitText(last.nodeValue.length-trail[0].length);
+    last.parentNode.insertBefore(spkBtn(say,"sm"), last.nextSibling);
+  });
 }
 function annotateBlock(block, word){
   // runs = groups of child nodes separated by <br>
